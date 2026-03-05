@@ -1,6 +1,6 @@
-# ProjectManagement SaaS Demo (Local)
+# ProjectManagement SaaS 
 
-Demo SaaS-style **project management dashboard** showing a realistic architecture:
+ SaaS-style **project management dashboard** showing a realistic architecture:
 
 - **.NET 8**
 - **ASP.NET Core Web API** (JWT auth)
