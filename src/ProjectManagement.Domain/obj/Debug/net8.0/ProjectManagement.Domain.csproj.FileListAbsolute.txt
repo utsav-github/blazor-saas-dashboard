@@ -1,0 +1,11 @@
+E:\Saas\src\ProjectManagement.Domain\bin\Debug\net8.0\ProjectManagement.Domain.deps.json
+E:\Saas\src\ProjectManagement.Domain\bin\Debug\net8.0\ProjectManagement.Domain.dll
+E:\Saas\src\ProjectManagement.Domain\bin\Debug\net8.0\ProjectManagement.Domain.pdb
+E:\Saas\src\ProjectManagement.Domain\obj\Debug\net8.0\ProjectManagement.Domain.GeneratedMSBuildEditorConfig.editorconfig
+E:\Saas\src\ProjectManagement.Domain\obj\Debug\net8.0\ProjectManagement.Domain.AssemblyInfoInputs.cache
+E:\Saas\src\ProjectManagement.Domain\obj\Debug\net8.0\ProjectManagement.Domain.AssemblyInfo.cs
+E:\Saas\src\ProjectManagement.Domain\obj\Debug\net8.0\ProjectManagement.Domain.csproj.CoreCompileInputs.cache
+E:\Saas\src\ProjectManagement.Domain\obj\Debug\net8.0\ProjectManagement.Domain.dll
+E:\Saas\src\ProjectManagement.Domain\obj\Debug\net8.0\refint\ProjectManagement.Domain.dll
+E:\Saas\src\ProjectManagement.Domain\obj\Debug\net8.0\ProjectManagement.Domain.pdb
+E:\Saas\src\ProjectManagement.Domain\obj\Debug\net8.0\ref\ProjectManagement.Domain.dll

@@ -1,0 +1,49 @@
+@inherits LayoutComponentBase
+@inject AppAuthService Auth
+@inject NavigationManager Nav
+
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="brand">
+                <i class="bi bi-kanban"></i>
+                <span>ProjectManagement</span>
+            </div>
+        </div>
+
+        <NavMenu />
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div class="topbar-left">
+                <span class="text-muted small">SaaS demo dashboard</span>
+            </div>
+            <div class="topbar-right">
+                <AuthorizeView>
+                    <Authorized Context="ctx">
+                        <span class="me-3 small text-muted">Signed in as <strong>@(ctx.User.Identity?.Name)</strong></span>
+                        <button class="btn btn-sm btn-outline-light" @onclick="Logout">
+                            <i class="bi bi-box-arrow-right me-1"></i> Logout
+                        </button>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a class="btn btn-sm btn-outline-light" href="/login">Login</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </header>
+
+        <section class="content">
+            @Body
+        </section>
+    </main>
+</div>
+
+@code {
+    private async Task Logout()
+    {
+        await Auth.LogoutAsync();
+        Nav.NavigateTo("/login", forceLoad: true);
+    }
+}

@@ -1,0 +1,243 @@
+@page "/projects"
+@attribute [Authorize]
+@inject ProjectApiService ProjectsApi
+@inject UserApiService UsersApi
+@inject IJSRuntime JS
+
+<PageTitle>Projects</PageTitle>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h5 class="mb-0">Projects</h5>
+                    <button class="btn btn-sm btn-outline-light" @onclick="Reload">
+                        <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                    </button>
+                </div>
+
+                @if (_loading)
+                {
+                    <div class="text-muted">Loading…</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th style="width: 60px;">Id</th>
+                                    <th>Name</th>
+                                    <th>Status</th>
+                                    <th>Owner</th>
+                                    <th>Created</th>
+                                    <th style="width: 160px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in _projects)
+                                {
+                                    <tr>
+                                        <td>@p.Id</td>
+                                        <td>
+                                            <div class="fw-semibold">@p.Name</div>
+                                            <div class="small text-muted">@p.Description</div>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-secondary">@p.Status</span>
+                                        </td>
+                                        <td>@p.OwnerName</td>
+                                        <td class="small text-muted">@p.CreatedDate.ToLocalTime().ToString("yyyy-MM-dd")</td>
+                                        <td class="text-end">
+                                            <button class="btn btn-sm btn-outline-light me-2" @onclick="() => BeginEdit(p)">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger" @onclick="() => Delete(p.Id)">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="mb-3">@(_editing ? "Edit project" : "Create project")</h5>
+
+                @if (!string.IsNullOrWhiteSpace(_message))
+                {
+                    <div class="alert alert-info">@_message</div>
+                }
+
+                <EditForm Model="_form" OnValidSubmit="Save">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="mb-3">
+                        <label class="form-label">Name</label>
+                        <InputText class="form-control" @bind-Value="_form.Name" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <InputTextArea class="form-control" rows="3" @bind-Value="_form.Description" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <InputSelect class="form-select" @bind-Value="_form.Status">
+                            <option value="Active">Active</option>
+                            <option value="Completed">Completed</option>
+                            <option value="OnHold">OnHold</option>
+                        </InputSelect>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Owner</label>
+                        <InputSelect class="form-select" @bind-Value="_form.OwnerId">
+                            @foreach (var u in _users)
+                            {
+                                <option value="@u.Id">@u.Name (@u.Role)</option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-primary" type="submit" disabled="@_busy">
+                            @(_busy ? "Saving..." : (_editing ? "Save changes" : "Create"))
+                        </button>
+                        @if (_editing)
+                        {
+                            <button class="btn btn-outline-light" type="button" @onclick="CancelEdit" disabled="@_busy">
+                                Cancel
+                            </button>
+                        }
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool _loading = true;
+    private bool _busy;
+    private bool _editing;
+    private int _editingId;
+    private string _message = "";
+    private List<ProjectManagement.Web.Services.ProjectDto> _projects = new();
+    private List<ProjectManagement.Web.Services.UserDto> _users = new();
+    private readonly ProjectForm _form = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        _loading = true;
+        _message = "";
+        try
+        {
+            _users = await UsersApi.GetAllAsync();
+            _projects = await ProjectsApi.GetAllAsync();
+            if (_users.Count > 0 && _form.OwnerId == 0)
+                _form.OwnerId = _users[0].Id;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void BeginEdit(ProjectManagement.Web.Services.ProjectDto p)
+    {
+        _editing = true;
+        _editingId = p.Id;
+        _form.Name = p.Name;
+        _form.Description = p.Description;
+        _form.Status = p.Status;
+        _form.OwnerId = p.OwnerId;
+        _message = "";
+    }
+
+    private void CancelEdit()
+    {
+        _editing = false;
+        _editingId = 0;
+        _form.Name = "";
+        _form.Description = "";
+        _form.Status = "Active";
+        if (_users.Count > 0) _form.OwnerId = _users[0].Id;
+        _message = "";
+    }
+
+    private async Task Save()
+    {
+        _busy = true;
+        _message = "";
+        try
+        {
+            bool ok;
+            if (_editing)
+            {
+                ok = await ProjectsApi.UpdateAsync(_editingId, _form.Name, _form.Description, _form.Status, _form.OwnerId);
+                _message = ok ? "Project updated." : "Update failed.";
+            }
+            else
+            {
+                ok = await ProjectsApi.CreateAsync(_form.Name, _form.Description, _form.Status, _form.OwnerId);
+                _message = ok ? "Project created." : "Create failed.";
+            }
+
+            if (ok)
+            {
+                await Reload();
+                CancelEdit();
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Delete(int id)
+    {
+        var confirmed = await JS.InvokeAsync<bool>("confirm", $"Delete project #{id}?");
+        if (!confirmed) return;
+        _busy = true;
+        try
+        {
+            var ok = await ProjectsApi.DeleteAsync(id);
+            _message = ok ? "Project deleted." : "Delete failed.";
+            await Reload();
+            if (_editing && _editingId == id) CancelEdit();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private sealed class ProjectForm
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.MinLength(3)]
+        public string Name { get; set; } = "";
+
+        public string Description { get; set; } = "";
+
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Status { get; set; } = "Active";
+
+        [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue)]
+        public int OwnerId { get; set; }
+    }
+}

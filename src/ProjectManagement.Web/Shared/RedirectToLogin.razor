@@ -1,0 +1,27 @@
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+    private bool _isAuthenticated;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask != null)
+        {
+            var state = await AuthenticationStateTask;
+            _isAuthenticated = state.User.Identity?.IsAuthenticated ?? false;
+            if (!_isAuthenticated)
+                Navigation.NavigateTo("/login");
+        }
+    }
+
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+}
+
+@if (_isAuthenticated)
+{
+    <div class="container py-5">
+        <div class="alert alert-warning">
+            You are signed in, but you don’t have permission to access this page.
+        </div>
+        <a class="btn btn-primary" href="/dashboard">Go to dashboard</a>
+    </div>
+}

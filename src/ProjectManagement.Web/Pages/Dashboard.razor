@@ -1,0 +1,98 @@
+@page "/"
+@page "/dashboard"
+@attribute [Authorize]
+@inject ProjectApiService Projects
+@inject IJSRuntime JS
+
+<PageTitle>Dashboard</PageTitle>
+
+@if (_loading)
+{
+    <div class="text-muted">Loading dashboard…</div>
+}
+else
+{
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">Total projects</div>
+                    <div class="display-6">@_total</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">Active</div>
+                    <div class="display-6">@_active</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">Completed</div>
+                    <div class="display-6">@_completed</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Projects by status</h5>
+                    <canvas id="statusDonut" height="220"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Status distribution</h5>
+                    <canvas id="statusBar" height="220"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool _loading = true;
+    private bool _renderCharts;
+    private int _total;
+    private int _active;
+    private int _completed;
+    private int _onHold;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var list = await Projects.GetAllAsync();
+        _total = list.Count;
+        _active = list.Count(p => string.Equals(p.Status, "Active", StringComparison.OrdinalIgnoreCase));
+        _completed = list.Count(p => string.Equals(p.Status, "Completed", StringComparison.OrdinalIgnoreCase));
+        _onHold = list.Count(p => string.Equals(p.Status, "OnHold", StringComparison.OrdinalIgnoreCase) || string.Equals(p.Status, "On Hold", StringComparison.OrdinalIgnoreCase));
+
+        _loading = false;
+        _renderCharts = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_renderCharts) return;
+        _renderCharts = false;
+
+        await JS.InvokeVoidAsync("createDoughnutChart",
+            "statusDonut",
+            new[] { "Active", "Completed", "OnHold" },
+            new[] { _active, _completed, _onHold },
+            new[] { "#22d3ee", "#6366f1", "#f59e0b" });
+
+        await JS.InvokeVoidAsync("createBarChart",
+            "statusBar",
+            new[] { "Active", "Completed", "OnHold" },
+            new[] { _active, _completed, _onHold });
+    }
+}
